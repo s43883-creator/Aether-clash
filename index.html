@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AETHER CLASH: ARENA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+  body { background-color: #090a0d; color: #ffffff; overflow: hidden; width: 100vw; height: 100vh; display: flex; flex-direction: column; }
+  #select-screen { display: flex; flex-direction: column; height: 100%; padding: 12px; background: #090a0d; }
+  .header-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #222; flex-wrap: wrap; gap: 8px; }
+  .title-wrap { display: flex; align-items: center; gap: 8px; }
+  .game-title { font-size: 1.25rem; font-weight: 800; color: #66fcf1; letter-spacing: 1px; }
+  .patch-badge { background: #1f2833; color: #f1c40f; border: 1px solid #f1c40f; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+  .mode-group { display: flex; width: 6px; flex-wrap: wrap; }
+  .mode-btn { background: #1f2833; color: #c5c6c7; border: 1px solid #45a29e; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+  .mode-btn.active { background: #45a29e; color: #0b0c10; }
+  .action-right { display: flex; gap: 6px; align-items: center; }
+  .fs-btn { background: #2c3e50; color: #fff; border: 1px solid #555; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
+  .start-btn { background: linear-gradient(45deg, #ff416c, #ff4b2b); color: white; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; font-size: 0.95rem; cursor: pointer; }
+  .start-btn:disabled { background: #333; color: #777; cursor: not-allowed; }
+  .sub-info { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 0.88rem; color: #aaa; }
+  .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; overflow-y: auto; flex: 1; padding-right: 4px; }
+  .char-card { background: #141820; border: 2px solid #252c3a; border-radius: 10px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: 0.15s; }
+  .char-card.selected { border-color: #66fcf1; background: #1b2836; }
+  .char-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .char-avatar { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0; }
+  .char-name { font-weight: bold; font-size: 0.92rem; color: #fff; }
+  .char-role { font-size: 0.75rem; color: #66fcf1; }
+  .char-stats { font-size: 0.78rem; color: #f1c40f; margin-bottom: 4px; font-weight: bold; }
+  .char-desc { font-size: 0.75rem; color: #bbb; line-height: 1.3; }
+  #battle-screen { display: none; position: relative; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .top-hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 8px; flex-wrap: wrap; }
+  .hud-box { background: rgba(11, 12, 16, 0.85); border: 1px solid #45a29e; padding: 6px 12px; border-radius: 8px; pointer-events: auto; display: flex; align-items: center; gap: 8px; }
+  .gold-text { color: #f1c40f; font-weight: bold; font-size: 0.95rem; }
+  .shop-btn { background: #f39c12; color: #000; border: none; padding: 5px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  .exit-btn { background: #e74c3c; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; pointer-events: auto; }
+  .map-badge { background: rgba(0,0,0,0.75); padding: 4px 12px; border-radius: 20px; font-size: 0.82rem; color: #66fcf1; border: 1px solid #333; }
+  .bottom-controls { position: absolute; bottom: 10px; left: 12px; right: 12px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; pointer-events: none; }
+  .hero-ctrl { background: rgba(15, 20, 28, 0.92); border: 1px solid #45a29e; border-radius: 10px; padding: 7px 12px; pointer-events: auto; display: flex; flex-direction: column; align-items: center; min-width: 140px; }
+  .hero-ctrl.dead { opacity: 0.35; pointer-events: none; }
+  .ctrl-name { font-size: 0.82rem; font-weight: bold; margin-bottom: 4px; color: #fff; }
+  .ctrl-btns { display: flex; gap: 6px; }
+  .act-btn { padding: 6px 10px; border: none; border-radius: 6px; font-weight: bold; font-size: 0.8rem; cursor: pointer; }
+  .btn-atk { background: #3498db; color: white; }
+  .btn-skl { background: #9b59b6; color: white; }
+  .btn-skl:disabled { background: #444; color: #888; cursor: not-allowed; }
+  #shop-modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.82); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
+  .shop-box { background: #141820; border: 2px solid #f39c12; border-radius: 12px; width: 100%; max-width: 440px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+  .shop-header { padding: 12px 16px; background: #1f2833; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+  .shop-list { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .shop-item { background: #1c222d; border: 1px solid #3a4454; border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .item-info h4 { color: #f1c40f; margin-bottom: 4px; font-size: 0.95rem; }
+  .item-info p { color: #ccc; font-size: 0.8rem; line-height: 1.3; }
+  .buy-btn { background: #2ecc71; color: #000; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .buy-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+  #result-modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 30; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  #result-text { font-size: 2.2rem; font-weight: 900; color: #66fcf1; text-shadow: 0 0 15px rgba(102, 252, 241, 0.5); }
+</style>
+</head>
+<body>
+<div id="select-screen">
+  <div class="header-bar">
+    <div class="title-wrap"><div class="game-title">AETHER CLASH: ARENA</div><span class="patch-badge">PATCH 1.0</span></div>
+    <div class="mode-group">
+      <button class="mode-btn" onclick="setMode(1, false, this)">1v1</button>
+      <button class="mode-btn" onclick="setMode(2, false, this)">2v2</button>
+      <button class="mode-btn active" onclick="setMode(3, false, this)">3v3</button>
+      <button class="mode-btn" onclick="setMode(2, true, this)">สร้างห้อง 2v2 (เพื่อน)</button>
+    </div>
+    <div class="action-right">
+      <button class="fs-btn" onclick="toggleFullScreen()">⛶ เต็มจอ</button>
+      <button id="start-btn" class="start-btn" disabled onclick="startGame()">เริ่มการต่อสู้</button>
+    </div>
+  </div>
+  <div class="sub-info"><span id="select-hint">เลือกตัวละครเข้าทีม (0/3 ตัว)</span><span>*สุ่มแผนที่อัตโนมัติเมื่อเริ่มเกม</span></div>
+  <div class="char-grid" id="char-grid"></div>
+</div>
+
+<div id="battle-screen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="top-hud">
+    <div class="hud-box"><span class="gold-text">💰 <span id="gold-display">0</span></span><button class="shop-btn" onclick="toggleShop(true)">🛒 ร้านค้า</button></div>
+    <div class="map-badge" id="map-name-display">ด่าน: -</div>
+    <div style="display:flex; gap:6px; pointer-events:auto;"><button class="fs-btn" onclick="toggleFullScreen()">⛶</button><button class="exit-btn" onclick="exitToMenu()">ออก</button></div>
+  </div>
+  <div class="bottom-controls" id="bottom-controls"></div>
+  <div id="shop-modal">
+    <div class="shop-box">
+      <div class="shop-header"><strong style="color:#f1c40f;">🛒 ร้านค้าสนามรบ (เงิน: <span id="shop-gold">0</span>)</strong><button class="exit-btn" onclick="toggleShop(false)">ปิด</button></div>
+      <div class="shop-list">
+        <div class="shop-item"><div class="item-info"><h4>กล่องพยาบาล (500 เหรียญ)</h4><p>ฮีลเลือด +500 ทุกตัวที่รอดชีวิต และชุบชีวิตเพื่อนที่ตายแล้วด้วยเลือด 300</p></div><button id="buy-medkit" class="buy-btn" onclick="buyItem('medkit')">ซื้อ (500)</button></div>
+        <div class="shop-item"><div class="item-info"><h4>เพิ่มความสามารถตัวละคร (450 เหรียญ)</h4><p>เพิ่มพลังโจมตี/สกิลยกทีม +20 หน่วย และเพิ่มพลังฮีลอีก +30 ต่อคน</p></div><button id="buy-boost" class="buy-btn" onclick="buyItem('boost')">ซื้อ (450)</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="result-modal"><div id="result-text">VICTORY!</div><button class="start-btn" onclick="exitToMenu()">กลับหน้าเลือกตัวละคร</button></div>
+</div>
+
+<script>
+const CHARACTERS = [
+  { id: 'vanguard', name: 'แวนการ์ด (Vanguard)', role: 'แทงค์ (อัศวินเกราะ)', hp: 780, atk: 24, skillCd: 6, color: '#3498db', icon: '🛡️', desc: 'เลือดเยอะสุดๆ ยืนชนแนวหน้า ฟาดดาบกระแทกศัตรู' },
+  { id: 'titan', name: 'ไททัน-ร็อก (Titan-Rock)', role: 'แทงค์ (มนุษย์ภูเขา)', hp: 820, atk: 22, skillCd: 9, color: '#7f8c8d', icon: '⛰️', desc: 'สกิลคลุมหิน (หรือตัวหมากรุกในด่านหมากรุก) อมตะยกทีม 5 วินาที' },
+  { id: 'seraphina', name: 'เซราฟิน่า (Seraphina)', role: 'ซัพพอร์ต (พยาบาล)', hp: 460, atk: 12, skillCd: 5, color: '#ff79c6', icon: '💉', desc: 'ฮีลเลือดยกหมู่ทั้งทีม หากเพื่อนตายหมดจะยิงโจมตีศัตรูได้' },
+  { id: 'ironheart', name: 'ไอรอนฮาร์ท (Ironheart)', role: 'โจมตี (เกราะเหล็ก)', hp: 420, atk: 34, skillCd: 5, color: '#e67e22', icon: '🦾', desc: 'ชุดเกราะเปิดหน้า ชกคลื่นพลังและยิงลำแสงพลาสมา' },
+  { id: 'kage', name: 'คาเงะ (Kage)', role: 'ลอบโจมตี (นินจา)', hp: 400, atk: 32, skillCd: 7, color: '#9b59b6', icon: '🥷', desc: 'ปามีดคู่ และอัลติเมทพุ่งหายตัวสับชิ่งศัตรูทุกตัวในสนาม' },  { id: 'shadow', name: 'ชาโดว์-โซล (Shadow-Soul)', role: 'ความมืด (วิญญาณ)', hp: 360, atk: 35, skillCd: 6, color: '#34495e', icon: '👻', desc: 'ยืนพรางตัว (ตีไกลไม่โดน) ถอดวิญญาณอมตะพุ่งฟันแล้วกลับร่าง' },
+  { id: 'specter', name: 'สเปกเตอร์ (Specter)', role: 'นักฆ่า (ชุดสูทปืนกล)', hp: 370, atk: 28, skillCd: 5, color: '#2c3e50', icon: '🕶️', desc: 'นักฆ่าชุดสูทดำ สาดกระสุนปืนกลมือรัวความเร็วสูง' },
+  { id: 'sylvanus', name: 'ซิลวานัส (Sylvanus)', role: 'ระยะไกล (นักธนู)', hp: 410, atk: 33, skillCd: 5, color: '#2ecc71', icon: '🏹', desc: 'ยิงศรเวทมนตร์เจาะเกราะและฝนธนูโจมตีศัตรู' },
+  { id: 'valkyrie', name: 'วาลคิรี-เอ็กซ์ (Valkyrie-X)', role: 'ระยะไกล (ปืนคู่)', hp: 410, atk: 31, skillCd: 5, color: '#e74c3c', icon: '🔫', desc: 'ควงปืนคู่ 2 มือยิงกระสุนพลังงานรัวต่อเนื่อง' },
+  { id: 'astra', name: 'แอสทรา (Astra)', role: 'พลังเวท (จอมเวท)', hp: 410, atk: 30, skillCd: 7, color: '#8e44ad', icon: '🔮', desc: 'ร่ายเวทปล่อยพายุอุกกาบาตทำดาเมจลดเลือดศัตรูยกหมู่' }
+];
+
+const MAPS = [
+  { id: 'park', name: 'สวนสาธารณะ', bg: '#87CEEB', ground: '#2ecc71', sub: '#27ae60' },
+  { id: 'city', name: 'ดาดฟ้าตึกสูงใจกลางเมือง', bg: '#1a2536', ground: '#546e7a', sub: '#37474f' },
+  { id: 'mansion', name: 'คฤหาสน์สุดหรู', bg: '#3e2723', ground: '#c0392b', sub: '#f1c40f' },
+  { id: 'space', name: 'ดาวเคราะห์นอกโลก (วิวโลก)', bg: '#090a1a', ground: '#4a235a', sub: '#6c3483' },
+  { id: 'sewer', name: 'ท่อระบายน้ำใต้ดิน', bg: '#1b261d', ground: '#3e4a3d', sub: '#2ecc71' },
+  { id: 'chess_crescent', name: 'ลานหมากรุก (จันทร์เสี้ยว)', bg: '#0f172a', ground: '#ffffff', sub: '#111111' },
+  { id: 'chess_full', name: 'ลานหมากรุก (จันทร์เต็มดวง)', bg: '#1e1b4b', ground: '#ffffff', sub: '#111111' }
+];
+
+let maxTeamSize = 3, isPartyMode = false, selectedIds = [], currentMap = MAPS[0], gold = 0, atkBonus = 0, healBonus = 0, gameLoopId = null, goldTimer = null, lastTime = 0, entities = [], projectiles = [], effects = [], rats = [], isGameOver = false;
+const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+
+function toggleFullScreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else if (document.exitFullscreen) document.exitFullscreen();
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('battle-screen').style.display === 'block') {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const gy = canvas.height * 0.72;
+    const spacing = Math.min(75, canvas.width * 0.12);
+    entities.forEach(e => {
+      e.y = gy;
+      const teamIdx = entities.filter(x => x.team === e.team).indexOf(e);
+      e.x = e.team === 'player' ? (70 + teamIdx * spacing) : (canvas.width - 70 - teamIdx * spacing);
+    });
+  }
+});
+
+function initSelection() {
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.id = 'card-' + c.id;
+    card.onclick = () => toggleChar(c.id);
+    card.innerHTML = `<div><div class="char-top"><div class="char-avatar" style="background:${c.color}">${c.icon}</div><div><div class="char-name">${c.name}</div><div class="char-role">${c.role}</div></div></div><div class="char-stats">❤️ เลือด: ${c.hp} | ⚔️ พลัง: ${c.atk}</div><div class="char-desc">${c.desc}</div></div>`;
+    grid.appendChild(card);
+  });
+}
+
+function setMode(size, party, btn) {
+  maxTeamSize = size;
+  isPartyMode = party;
+  selectedIds = [];
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateSelectionUI();
+}
+
+function toggleChar(id) {
+  const idx = selectedIds.indexOf(id);
+  if (idx > -1) selectedIds.splice(idx, 1);
+  else if (selectedIds.length < maxTeamSize) selectedIds.push(id);
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+  document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+  selectedIds.forEach(id => {
+    const el = document.getElementById('card-' + id);
+    if (el) el.classList.add('selected');
+  });
+  document.getElementById('select-hint').innerText = `เลือกตัวละครเข้าทีม (${selectedIds.length}/${maxTeamSize} ตัว)` + (isPartyMode ? ' [โหมดห้องเพื่อน]' : '');
+  document.getElementById('start-btn').disabled = selectedIds.length !== maxTeamSize;
+}
+
+function startGame() {
+  document.getElementById('select-screen').style.display = 'none';
+  document.getElementById('battle-screen').style.display = 'block';
+  document.getElementById('result-modal').style.display = 'none';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  currentMap = MAPS[Math.floor(Math.random() * MAPS.length)];
+  document.getElementById('map-name-display').innerText = 'ด่าน: ' + currentMap.name;
+  gold = 0;
+  atkBonus = 0;
+  healBonus = 0;
+  isGameOver = false;
+  projectiles = [];
+  effects = [];
+  rats = currentMap.id === 'sewer' ? [{x: 100, dir: 1}, {x: 400, dir: -1}] : [];
+  updateGoldUI();
+  entities = [];
+  const groundY = canvas.height * 0.72;
+  const spacing = Math.min(75, canvas.width * 0.12);
+  selectedIds.forEach((id, i) => {
+    const base = CHARACTERS.find(c => c.id === id);
+    entities.push(createEntity(base, 'player', 70 + i * spacing, groundY, i));
+  });
+  const shuffled = [...CHARACTERS].sort(() => 0.5 - Math.random());
+  for (let i = 0; i < maxTeamSize; i++) {
+    entities.push(createEntity(shuffled[i], 'enemy', canvas.width - 70 - i * spacing, groundY, i));
+  }
+  buildControls();
+  if (goldTimer) clearInterval(goldTimer);
+  goldTimer = setInterval(() => {
+    if (!isGameOver) {
+      gold += 50;
+      updateGoldUI();
+    }
+  }, 1000);
+  lastTime = performance.now();
+  if (gameLoopId) cancelAnimationFrame(gameLoopId);
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function createEntity(base, team, x, y, index) {
+  return { ...base, uid: team + '_' + index, team, x, y, maxHp: base.hp, curHp: base.hp, cdTimer: 0, botAtkTimer: 1.2 + Math.random() * 0.8, invulnTimer: 0, spiritX: null, spiritTimer: 0 };
+}
+
+function buildControls() {
+  const container = document.getElementById('bottom-controls');
+  container.innerHTML = '';
+  entities.filter(e => e.team === 'player').forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'hero-ctrl';
+    div.id = 'ctrl-' + p.uid;
+    div.innerHTML = `<div class="ctrl-name">${p.icon} ${p.name.split(' ')[0]}</div><div class="ctrl-btns"><button class="act-btn btn-atk" onclick="triggerAction('${p.uid}', 'atk')">โจมตี</button><button class="act-btn btn-skl" id="skl-${p.uid}" onclick="triggerAction('${p.uid}', 'skill')">สกิล</button></div>`;
+    container.appendChild(div);
+  });
+}
+function triggerAction(uid, type) {
+  if (isGameOver) return;
+  const actor = entities.find(e => e.uid === uid);
+  if (!actor || actor.curHp <= 0) return;
+  const allies = entities.filter(e => e.team === actor.team && e.curHp > 0);
+  const enemies = entities.filter(e => e.team !== actor.team && e.curHp > 0);
+  if (enemies.length === 0) return;
+  const target = enemies[Math.floor(Math.random() * enemies.length)];
+  const bonus = actor.team === 'player' ? atkBonus : 0;
+  const hBonus = actor.team === 'player' ? healBonus : 0;
+
+  if (type === 'atk') {
+    if (actor.id === 'seraphina') {
+      if (allies.length > 1) {
+        allies.forEach(a => {
+          a.curHp = Math.min(a.maxHp, a.curHp + 28 + hBonus);
+          addEffect(a.x, a.y - 40, '+' + (28 + hBonus), '#2ecc71');
+        });
+      } else {
+        spawnProjectile(actor.x, actor.y - 30, target, 12 + bonus, '#ff79c6');
+      }
+    } else if (actor.id === 'shadow') {
+      actor.spiritX = target.x - (actor.team === 'player' ? 30 : -30);
+      actor.spiritTimer = 0.4;
+      dealDamage(target, actor.atk + bonus);
+    } else {
+      spawnProjectile(actor.x, actor.y - 30, target, actor.atk + bonus, actor.color);
+    }
+  } else if (type === 'skill' && actor.cdTimer <= 0) {
+    actor.cdTimer = actor.skillCd;
+    if (actor.id === 'titan') {
+      allies.forEach(a => a.invulnTimer = 5.0);
+      addEffect(actor.x, actor.y - 60, 'เกราะอมตะ 5 วิ!', '#f1c40f');
+    } else if (actor.id === 'seraphina') {
+      allies.forEach(a => {
+        a.curHp = Math.min(a.maxHp, a.curHp + 75 + hBonus);
+        addEffect(a.x, a.y - 40, 'ฮีลหมู่ +' + (75 + hBonus), '#2ecc71');
+      });
+    } else if (actor.id === 'astra' || actor.id === 'kage') {
+      enemies.forEach(en => {
+        dealDamage(en, Math.round((actor.atk + bonus) * 1.4));
+        addEffect(en.x, en.y - 50, actor.id === 'kage' ? '⚡สับชิ่ง!' : '☄️อุกกาบาต!', '#e056fd');
+      });
+    } else {
+      dealDamage(target, Math.round((actor.atk + bonus) * 1.8));
+      addEffect(target.x, target.y - 50, '💥สกิลแรง!', '#ff4757');
+    }
+  }
+}
+
+function spawnProjectile(x, y, target, dmg, color) {
+  projectiles.push({ x, y, target, dmg, color, speed: 550 });
+}
+
+function dealDamage(target, dmg) {
+  if (target.invulnTimer > 0) {
+    addEffect(target.x, target.y - 45, 'อมตะ!', '#bdc3c7');
+    return;
+  }
+  target.curHp = Math.max(0, target.curHp - dmg);
+  addEffect(target.x, target.y - 40, '-' + dmg, '#ff4757');
+}
+
+function addEffect(x, y, text, color) {
+  effects.push({ x, y, text, color, life: 1.0 });
+}
+
+function updateGoldUI() {
+  document.getElementById('gold-display').innerText = gold;
+  document.getElementById('shop-gold').innerText = gold;
+  document.getElementById('buy-medkit').disabled = gold < 500;
+  document.getElementById('buy-boost').disabled = gold < 450;
+}
+
+function toggleShop(show) {
+  document.getElementById('shop-modal').style.display = show ? 'flex' : 'none';
+  updateGoldUI();
+}
+
+function buyItem(type) {
+  if (type === 'medkit' && gold >= 500) {
+    gold -= 500;
+    entities.filter(e => e.team === 'player').forEach(p => {
+      if (p.curHp > 0) {
+        p.curHp = Math.min(p.maxHp, p.curHp + 500);
+        addEffect(p.x, p.y - 50, '+500 HP', '#2ecc71');
+      } else {
+        p.curHp = 300;
+        addEffect(p.x, p.y - 50, 'คืนชีพ! 300 HP', '#f1c40f');
+      }
+    });
+  } else if (type === 'boost' && gold >= 450) {
+    gold -= 450;
+    atkBonus += 20;
+    healBonus += 30;
+    addEffect(canvas.width * 0.25, canvas.height * 0.4, 'อัปเกรดพลังยกทีม!', '#66fcf1');
+  }
+  updateGoldUI();
+}
+
+function update(dt) {
+  rats.forEach(r => {
+    r.x += r.dir * 60 * dt;
+    if (r.x > canvas.width - 50 || r.x < 50) r.dir *= -1;
+  });
+
+  entities.forEach(e => {
+    if (e.cdTimer > 0) e.cdTimer = Math.max(0, e.cdTimer - dt);
+    if (e.invulnTimer > 0) e.invulnTimer = Math.max(0, e.invulnTimer - dt);
+    if (e.spiritTimer > 0) e.spiritTimer = Math.max(0, e.spiritTimer - dt);
+
+    if (e.team === 'player') {
+      const ctrl = document.getElementById('ctrl-' + e.uid);
+      const sklBtn = document.getElementById('skl-' + e.uid);
+      if (ctrl) ctrl.classList.toggle('dead', e.curHp <= 0);
+      if (sklBtn) {
+        sklBtn.disabled = e.cdTimer > 0;
+        sklBtn.innerText = e.cdTimer > 0 ? `สกิล (${Math.ceil(e.cdTimer)}s)` : 'สกิล';
+      }
+    } else if (e.curHp > 0) {
+      e.botAtkTimer -= dt;
+      if (e.botAtkTimer <= 0) {
+        e.botAtkTimer = 1.6 + Math.random();
+        triggerAction(e.uid, e.cdTimer <= 0 && Math.random() > 0.5 ? 'skill' : 'atk');
+      }
+    }
+  });
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    const dx = p.target.x - p.x;
+    if (Math.abs(dx) < 20 || p.target.curHp <= 0) {
+      if (p.target.curHp > 0) dealDamage(p.target, p.dmg);
+      projectiles.splice(i, 1);
+    } else {
+      p.x += Math.sign(dx) * p.speed * dt;
+    }
+  }
+
+  for (let i = effects.length - 1; i >= 0; i--) {
+    effects[i].y -= 30 * dt;
+    effects[i].life -= dt;
+    if (effects[i].life <= 0) effects.splice(i, 1);
+  }
+
+  const playerAlive = entities.some(e => e.team === 'player' && e.curHp > 0);
+  const enemyAlive = entities.some(e => e.team === 'enemy' && e.curHp > 0);
+  if (!isGameOver && (!playerAlive || !enemyAlive)) {
+    isGameOver = true;
+    toggleShop(false);
+    const resText = document.getElementById('result-text');
+    resText.innerText = playerAlive ? '🏆 VICTORY! (ชนะแล้ว)' : '💀 DEFEAT! (พ่ายแพ้)';
+    resText.style.color = playerAlive ? '#2ecc71' : '#e74c3c';
+    document.getElementById('result-modal').style.display = 'flex';
+  }
+}
+
+function draw() {
+  const w = canvas.width, h = canvas.height, groundY = h * 0.72;
+  ctx.fillStyle = currentMap.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  if (currentMap.id === 'space') {
+    ctx.fillStyle = '#2980b9';
+    ctx.beginPath(); ctx.arc(w * 0.75, h * 0.28, 55, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#27ae60';
+    ctx.beginPath(); ctx.arc(w * 0.73, h * 0.26, 22, 0, Math.PI * 2); ctx.fill();
+  } else if (currentMap.id === 'chess_full' || currentMap.id === 'chess_crescent') {
+    ctx.fillStyle = '#f1c40f';
+    ctx.beginPath(); ctx.arc(w * 0.8, h * 0.22, 35, 0, Math.PI * 2); ctx.fill();
+    if (currentMap.id === 'chess_crescent') {
+      ctx.fillStyle = currentMap.bg;
+      ctx.beginPath(); ctx.arc(w * 0.8 + 14, h * 0.22 - 6, 32, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (currentMap.id === 'sewer') {
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(w * 0.3, 0, 14, groundY);
+    ctx.fillRect(w * 0.7, 0, 14, groundY);
+  }
+
+  if (currentMap.id.startsWith('chess')) {
+    const tileW = 45;
+    for (let x = 0; x < w; x += tileW) {
+      ctx.fillStyle = (Math.floor(x / tileW) % 2 === 0) ? '#ffffff' : '#111111';
+      ctx.fillRect(x, groundY, tileW, h - groundY);
+    }
+  } else {
+    ctx.fillStyle = currentMap.ground;
+    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillStyle = currentMap.sub;
+    ctx.fillRect(0, groundY, w, 12);
+  }
+
+  rats.forEach(r => {
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🐀', r.x, groundY - 4);
+  });
+
+  entities.forEach(e => {
+    ctx.save();
+    if (e.curHp <= 0) ctx.globalAlpha = 0.25;
+    else if (e.id === 'shadow') ctx.globalAlpha = 0.55;
+
+    ctx.fillStyle = e.team === 'player' ? 'rgba(52, 152, 219, 0.5)' : 'rgba(231, 76, 60, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(e.x, e.y, 24, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(e.x - 20, e.y - 52, 40, 48, 10);
+    } else {
+      ctx.rect(e.x - 20, e.y - 52, 40, 48);
+    }
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e.curHp > 0 ? e.icon : '💀', e.x, e.y - 28);
+
+    if (e.invulnTimer > 0 && e.curHp > 0) {
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y - 28, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '14px sans-serif';
+      ctx.fillText(currentMap.id.startsWith('chess') ? '♜' : '🪨', e.x + 24, e.y - 45);
+    }
+
+    if (e.spiritTimer > 0 && e.spiritX !== null) {
+      ctx.globalAlpha = 0.7;
+      ctx.font = '26px sans-serif';
+      ctx.fillText('👻⚔️', e.spiritX, e.y - 28);
+    }
+
+    if (e.curHp > 0) {
+      const hpW = 48, hpH = 6;
+      const ratio = Math.max(0, e.curHp / e.maxHp);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#222';
+      ctx.fillRect(e.x - hpW / 2, e.y - 68, hpW, hpH);
+      ctx.fillStyle = e.team === 'player' ? '#2ecc71' : '#e74c3c';
+      ctx.fillRect(e.x - hpW / 2, e.y - 68, hpW * ratio, hpH);
+    }
+    ctx.restore();
+  });
+
+  projectiles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  effects.forEach(ef => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ef.life);
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText(ef.text, ef.x + 1, ef.y + 1);
+    ctx.fillStyle = ef.color;
+    ctx.fillText(ef.text, ef.x, ef.y);
+    ctx.restore();
+  });
+}
+
+function gameLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function exitToMenu() {
+  if (gameLoopId) cancelAnimationFrame(gameLoopId);
+  if (goldTimer) clearInterval(goldTimer);
+  document.getElementById('battle-screen').style.display = 'none';
+  document.getElementById('select-screen').style.display = 'flex';
+}
+
+initSelection();
+</script>
+</body>
+</html>
